@@ -4,8 +4,7 @@ import { createGeoJSONCircle } from './utils';
 import booleanIntersects from '@turf/boolean-intersects';
 import { sendMailAboutNewAlerts } from './mail';
 
-const URL = "https://warnungen.at-alert.at/api/filteredAlerts?from=2024-10-01&to=2024-11-05&limit=100&offset=0";
-const URL_PATTERN = "https://warnungen.at-alert.at/api/filteredAlerts";
+const URL_PATTERN = "https://warnungen.at-alert.at/api/rpc/alert/list";
 
 interface SearchParams {
     from: string;
@@ -15,14 +14,16 @@ interface SearchParams {
 };
 
 export async function getData(searchParams: SearchParams) {
-    
-    const params = new URLSearchParams();
-    params.append('from', searchParams.from);
-    params.append('to', searchParams.to);
-    const url = `${URL_PATTERN}?${params.toString()}`;
 
-    const response = await axios.get(url);
-    const data = response.data;
+    const response = await axios.post(URL_PATTERN, {
+        json: {
+            from: searchParams.from,
+            to: searchParams.to,
+            limit: 500,
+            offset: 0,
+        },
+    });
+    const data = response.data.json; // oRPC wraps the payload in { json: ... }
 
     let alerts = data.alerts;
     if(!searchParams.showExpired) {
